@@ -1,0 +1,32 @@
+# Secrets and local settings
+.env
+.env.local
+.env.*.local
+backend/.env
+infra/samconfig.toml
+*.pem
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+# Node
+node_modules/
+frontend/dist/
+frontend/public/mediapipe/
+frontend/public/models/
+# Local data, private recordings, models, build output
+.local-data/
+tests/fixtures/private/
+models/
+*.mp4
+*.mov
+*.webm
+.aws-sam/
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

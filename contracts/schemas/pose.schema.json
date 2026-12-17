@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taalmel.local/schemas/pose.schema.json",
+  "title": "TaalMel pose file (taalmel.pose.v1)",
+  "description": "33 MediaPipe pose landmarks per frame. t = seconds from the start of the video. x, y = normalised image coordinates (0..1). visibility 0..1. A null landmark or null frame means 'not detected' (never replaced with zeros).",
+  "type": "object",
+  "required": ["schema_version", "source", "fps", "width", "height", "frames"],
+  "properties": {
+    "schema_version": {"const": "taalmel.pose.v1"},
+    "source": {"type": "string", "enum": ["browser-mediapipe", "python-mediapipe", "synthetic-fixture", "spliced-reference", "stub", "unknown"]},
+    "video_key": {"type": ["string", "null"]},
+    "fps": {"type": "number", "exclusiveMinimum": 0, "description": "Nominal sampling rate in frames per second."},
+    "width": {"type": "integer", "minimum": 1, "description": "Video width in pixels."},
+    "height": {"type": "integer", "minimum": 1, "description": "Video height in pixels."},
+    "frames": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["t", "landmarks"],
+        "properties": {
+          "t": {"type": "number", "minimum": 0, "description": "Seconds from the start of the video (real timestamp)."},
+          "landmarks": {
+            "oneOf": [
+              {"type": "null"},
+              {"type": "array", "minItems": 33, "maxItems": 33,
+               "items": {"oneOf": [
+                 {"type": "null"},
+                 {"type": "array", "minItems": 4, "maxItems": 4,
+                  "prefixItems": [{"type": "number"}, {"type": "number"}, {"type": "number"},
+                                  {"type": "number", "minimum": 0, "maximum": 1}]}
+               ]}}
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "meta": {"type": "object"}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taalmel.local/schemas/move.schema.json",
+  "title": "TaalMel library move (taalmel.move.v1)",
+  "description": "One curated, simpler move. beat_times_sec are the move's own beat boundaries (counts + 1 values) on its pose recording's timeline.",
+  "type": "object",
+  "required": ["schema_version", "id", "name", "description", "counts", "bpm_recorded", "beat_times_sec", "difficulty", "movement_type", "focus", "has_turn", "coaching", "provenance", "pose", "entry_pose_angles_deg", "exit_pose_angles_deg"],
+  "properties": {
+    "schema_version": {"const": "taalmel.move.v1"},
+    "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "name": {"type": "object", "required": ["en", "hi"], "additionalProperties": {"type": "string"}},
+    "description": {"type": "object", "required": ["en", "hi"], "additionalProperties": {"type": "string"}},
+    "counts": {"type": "integer", "minimum": 1, "maximum": 16},
+    "bpm_recorded": {"type": "number", "minimum": 40, "maximum": 240},
+    "beat_times_sec": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2},
+    "difficulty": {"enum": [1, 2, 3]},
+    "movement_type": {"enum": ["step", "arm", "bounce", "turn", "other"]},
+    "focus": {"enum": ["upper", "full", "lower"]},
+    "has_turn": {"type": "boolean"},
+    "coaching": {"type": "object", "required": ["en", "hi"], "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+    "provenance": {"type": "object", "required": ["kind", "human_recording", "license"], "properties": {"kind": {"enum": ["synthetic-original", "team-recording", "licensed"]}, "human_recording": {"type": "boolean"}, "license": {"type": "string"}, "consent_reference": {"type": "string"}}},
+    "pose": {"$ref": "https://taalmel.local/schemas/pose.schema.json"},
+    "entry_pose_angles_deg": {"type": "object"},
+    "exit_pose_angles_deg": {"type": "object"}
+  }
+}

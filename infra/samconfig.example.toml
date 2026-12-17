@@ -1,0 +1,21 @@
+# Copy to infra/samconfig.toml (git-ignored) and edit. Then from infra/:
+#   sam build
+#   sam deploy
+# Nothing here is secret, but keep your own copy out of Git anyway.
+version = 0.1
+
+[default.global.parameters]
+stack_name = "taalmel"
+
+[default.build.parameters]
+cached = true
+parallel = false
+
+[default.deploy.parameters]
+region = "ap-south-1"            # CHANGE to the region where your Bedrock model works
+profile = "taalmel"              # your AWS CLI profile name (aws configure --profile taalmel)
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true         # SAM shows the changes and waits for "y"
+resolve_s3 = true
+resolve_image_repos = true
+parameter_overrides = "AllowedOrigins=\"http://localhost:5173\" CoachProvider=\"template\" BedrockModelId=\"\""

@@ -1,0 +1,5 @@
+# OPTIONAL: only for turning your own videos into pose JSON with Python
+# (python -m taalmel_analysis.extract). Large download (~100+ MB).
+# numpy is pinned to keep it compatible with the analysis engine.
+-r requirements.txt
+mediapipe==1.4.0

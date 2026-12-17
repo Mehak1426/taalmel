@@ -1,0 +1,58 @@
+{
+  "_owner": "Mehak (feedback wording). Placeholders in {braces} are filled by the backend. Keep each sentence short and kind. Never comment on the dancer's body.",
+  "language": "en",
+  "language_name": "English",
+  "review_status": "draft-written-by-ai-needs-team-review",
+  "sides": {
+    "left": "left",
+    "right": "right"
+  },
+  "sides_feminine": {
+    "left": "left",
+    "right": "right"
+  },
+  "sides_oblique": {
+    "left": "left",
+    "right": "right"
+  },
+  "count_prefix": "Count {count}: ",
+  "directions": {
+    "raise_arm_higher": "Lift your {side} arm a little higher.",
+    "lower_arm": "Bring your {side} arm a little lower.",
+    "straighten_arm": "Straighten your {side} arm more at the elbow.",
+    "bend_arm_more": "Bend your {side} elbow a little more.",
+    "lift_leg_less": "Don't lift your {side} leg quite so high.",
+    "lift_leg_higher": "Take your {side} leg a little higher or wider.",
+    "straighten_knee": "Straighten your {side} knee a little more.",
+    "bend_knee_more": "Bend your {side} knee a little more.",
+    "check_foot": "Check the position of your {side} foot."
+  },
+  "timing": {
+    "late": "You are about {ms} ms late; move slightly earlier, right on the beat.",
+    "early": "You are about {ms} ms early; wait for the beat."
+  },
+  "low_confidence": "Your body wasn't clearly visible here, so we didn't score this count.",
+  "mirror_note": "You copied the dance like a mirror image. That's fine, and we compared it that way.",
+  "timing_unavailable_note": "Timing wasn't measured: {reason}",
+  "summary": {
+    "great": "Lovely work! Posture {posture}/100{timing_part}. Keep practising the counts listed below.",
+    "good": "Good progress. Posture {posture}/100{timing_part}. Focus on counts {focus_counts}.",
+    "work": "Let's work on it together. Posture {posture}/100{timing_part}. Start with counts {focus_counts}.",
+    "no_score": "We couldn't score this rehearsal because the body wasn't visible clearly enough. Try filming your whole body in good light."
+  },
+  "timing_part": ", timing {timing}/100",
+  "no_issues": "No clear differences found. Nicely done!",
+  "adaptation": {
+    "intro": "Try \"{move_name}\" instead for counts {start}-{end}. It fits the same {counts} counts.",
+    "why": "We picked it because it {reasons}.",
+    "reasons": {
+      "no_turn": "has no turn",
+      "easier": "is easier (level {difficulty})",
+      "same_focus": "uses the same body parts",
+      "smooth": "starts and ends close to the steps around it"
+    },
+    "and": "and",
+    "no_match": "We couldn't find a simpler move that fits this section. {reason}",
+    "optional": "This change is optional. You can keep the original steps."
+  }
+}

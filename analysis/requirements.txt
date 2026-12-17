@@ -1,0 +1,5 @@
+# Runtime dependencies of the analysis engine (also installed in the Lambda image).
+numpy==2.2.6
+scipy==1.15.3
+librosa==0.10.2.post1
+imageio-ffmpeg==0.6.0

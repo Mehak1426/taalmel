@@ -1,0 +1,19 @@
+# Keep the Docker build context small: only what backend/Dockerfile copies.
+**/node_modules
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+.git
+.local-data
+frontend
+docs
+infra/.aws-sam
+**/.aws-sam
+tests/fixtures/private
+models
+*.mp4
+*.mov
+*.webm
+.env
+**/.env

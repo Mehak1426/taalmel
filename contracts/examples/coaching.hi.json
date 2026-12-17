@@ -1,0 +1,29 @@
+{
+ "_schema": "coaching.schema.json",
+ "_note": "Template coaching in Hindi for the wrong-arm fixture.",
+ "body": {
+  "schema_version": "taalmel.coaching.v1",
+  "job_id": "sample-rehearsal_wrong_arm",
+  "language": "hi",
+  "source": "template",
+  "model_id": null,
+  "fallback_reason": "sample_mode",
+  "cached": false,
+  "generated_at": "2026-12-17T07:29:22+00:00",
+  "summary": "बहुत बढ़िया! पोस्चर 93/100, टाइमिंग 99/100। नीचे दी गई गिनतियों का अभ्यास करते रहें।",
+  "notes": [
+   {
+    "count": 9,
+    "text": "गिनती 9: अपना दायाँ हाथ थोड़ा नीचे रखें। अपना बायाँ हाथ थोड़ा और ऊपर उठाएँ।"
+   },
+   {
+    "count": 10,
+    "text": "गिनती 10: अपना बायाँ हाथ थोड़ा और ऊपर उठाएँ। अपना दायाँ हाथ थोड़ा नीचे रखें।"
+   },
+   {
+    "count": 11,
+    "text": "गिनती 11: अपना बायाँ हाथ थोड़ा और ऊपर उठाएँ। अपना दायाँ हाथ थोड़ा नीचे रखें।"
+   }
+  ]
+ }
+}

@@ -1,0 +1,209 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  TaalMel (Winter Hacks 2026) - API + async analysis worker. Private S3 bucket
+  with 3-day deletion, DynamoDB job table, Bedrock coaching. Pay-per-use only:
+  no EC2, no NAT gateway, no always-on endpoints. Owner: Diksha.
+
+Parameters:
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: "http://localhost:5173"
+    Description: >
+      Browser origins allowed to call the API and upload to S3, comma separated.
+      Add your Amplify URL after the frontend is deployed, e.g.
+      http://localhost:5173,https://main.d1234abcd.amplifyapp.com
+  CoachProvider:
+    Type: String
+    Default: template
+    AllowedValues: [template, bedrock]
+    Description: Use "bedrock" only after the Bedrock smoke test passes (docs/AWS_DEPLOYMENT.md).
+  BedrockModelId:
+    Type: String
+    Default: ""
+    Description: >
+      Exact model ID or inference profile ID copied from the Bedrock console for
+      YOUR region (some regions require an inference profile ID). Empty = templates only.
+  MaxVideoMB:
+    Type: Number
+    Default: 50
+    MinValue: 1
+    MaxValue: 100
+  AnalysisImpl:
+    Type: String
+    Default: real
+    AllowedValues: [real, stub]
+
+Globals:
+  Function:
+    Architectures: [x86_64]
+    RecursiveLoop: Terminate
+    Environment:
+      Variables:
+        TAALMEL_MODE: aws
+        TAALMEL_BUCKET: !Ref UploadsBucket
+        TAALMEL_TABLE: !Ref DataTable
+        TAALMEL_ALLOWED_ORIGIN: !Join [",", !Ref AllowedOrigins]
+        TAALMEL_COACH_PROVIDER: !Ref CoachProvider
+        TAALMEL_BEDROCK_MODEL_ID: !Ref BedrockModelId
+        TAALMEL_MAX_VIDEO_MB: !Ref MaxVideoMB
+        TAALMEL_ANALYSIS_IMPL: !Ref AnalysisImpl
+        TAALMEL_SESSION_TTL_DAYS: "3"
+
+Resources:
+  # ------------------------------------------------------------ storage
+  UploadsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      LifecycleConfiguration:
+        Rules:
+          - Id: delete-session-data-after-3-days
+            Status: Enabled
+            Prefix: sessions/
+            ExpirationInDays: 3
+          - Id: abort-incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [POST]
+            AllowedOrigins: !Ref AllowedOrigins
+            AllowedHeaders: ["*"]
+            MaxAge: 3000
+
+  UploadsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref UploadsBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt UploadsBucket.Arn
+              - !Sub "${UploadsBucket.Arn}/*"
+            Condition:
+              Bool: {"aws:SecureTransport": "false"}
+
+  DataTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+  # ------------------------------------------------------------ API
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowHeaders: [content-type, x-session-token]
+        AllowMethods: [GET, POST, OPTIONS]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: TaalMel HTTP API (sessions, uploads, jobs, coach, adapt, practice)
+      PackageType: Image
+      MemorySize: 1024
+      Timeout: 29
+      ImageConfig:
+        Command: ["taalmel_backend.api.handler.lambda_handler"]
+      Environment:
+        Variables:
+          TAALMEL_WORKER_FUNCTION: !Ref WorkerFunction
+      Policies:
+        - S3CrudPolicy: {BucketName: !Ref UploadsBucket}
+        - DynamoDBCrudPolicy: {TableName: !Ref DataTable}
+        - LambdaInvokePolicy: {FunctionName: !Ref WorkerFunction}
+        - Statement:
+            - Sid: BedrockInvoke
+              Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource:
+                - "arn:aws:bedrock:*::foundation-model/*"
+                - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*"
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: ANY
+    Metadata:
+      Dockerfile: backend/Dockerfile
+      DockerContext: ..
+      DockerTag: py312-v1
+
+  WorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: TaalMel analysis worker (async only; never invokes Lambda itself)
+      PackageType: Image
+      MemorySize: 2048
+      Timeout: 300
+      EphemeralStorage: {Size: 1024}
+      ImageConfig:
+        Command: ["taalmel_backend.worker.handler.lambda_handler"]
+      # The worker has NO lambda:InvokeFunction permission: it cannot start
+      # itself or anything else, so a loop is impossible even by mistake.
+      Policies:
+        - S3CrudPolicy: {BucketName: !Ref UploadsBucket}
+        - DynamoDBCrudPolicy: {TableName: !Ref DataTable}
+      EventInvokeConfig:
+        MaximumRetryAttempts: 0
+        MaximumEventAgeInSeconds: 600
+    Metadata:
+      Dockerfile: backend/Dockerfile
+      DockerContext: ..
+      DockerTag: py312-v1
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ApiFunction}"
+      RetentionInDays: 7
+
+  WorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${WorkerFunction}"
+      RetentionInDays: 7
+
+Outputs:
+  ApiUrl:
+    Description: Paste this into frontend/.env as VITE_API_BASE_URL (and into Amplify's environment variables)
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  BucketName:
+    Value: !Ref UploadsBucket
+  TableName:
+    Value: !Ref DataTable
+  ApiFunctionName:
+    Value: !Ref ApiFunction
+  WorkerFunctionName:
+    Value: !Ref WorkerFunction

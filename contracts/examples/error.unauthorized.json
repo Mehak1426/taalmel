@@ -1,0 +1,9 @@
+{
+ "_schema": "error.schema.json",
+ "body": {
+  "error": {
+   "code": "unauthorized",
+   "message": "Missing or invalid session token."
+  }
+ }
+}

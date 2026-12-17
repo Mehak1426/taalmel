@@ -1,0 +1,14 @@
+{
+ "_note": "POST /v1/sessions/{session_id}/jobs",
+ "body": {
+  "reference_pose_key": "sessions/<session_id>/uploads/reference_pose/<32 hex>.json",
+  "rehearsal_pose_key": "sessions/<session_id>/uploads/rehearsal_pose/<32 hex>.json",
+  "reference_video_key": "sessions/<session_id>/uploads/reference_video/<32 hex>.mp4",
+  "rehearsal_video_key": "sessions/<session_id>/uploads/rehearsal_video/<32 hex>.mp4",
+  "timing": {
+   "bpm": 100,
+   "first_beat_sec": 1.0,
+   "rehearsal_offset_sec": 0.4
+  }
+ }
+}

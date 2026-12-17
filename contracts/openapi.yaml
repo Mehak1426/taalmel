@@ -1,0 +1,219 @@
+openapi: 3.1.0
+info:
+  title: TaalMel API
+  version: "1.0.0"
+  description: |
+    HTTP API of the TaalMel backend (AWS Lambda behind API Gateway, or the local
+    server on http://localhost:8787). All paths start with /v1.
+
+    Conventions
+    * JSON in and out. Errors: `{"error": {"code", "message", "details?"}}`.
+    * Session routes need the header `X-Session-Token` returned by POST /v1/sessions.
+    * Units: `*_sec` seconds, `*_ms` milliseconds, `*_deg` degrees, `*_bytes` bytes.
+    * Analysis jobs are asynchronous: POST returns 202 + job_id; poll GET /jobs/{job_id}
+      every ~2 s until status is `completed` or `failed`.
+    * A breaking change means /v2. Additive fields may appear in /v1 at any time.
+  license: {name: MIT}
+servers:
+  - url: http://localhost:8787
+    description: Local backend (no AWS)
+  - url: https://{apiId}.execute-api.{region}.amazonaws.com
+    description: Deployed with SAM (see the ApiUrl stack output)
+    variables:
+      apiId: {default: replace-me}
+      region: {default: ap-south-1}
+
+components:
+  securitySchemes:
+    SessionToken: {type: apiKey, in: header, name: X-Session-Token}
+  parameters:
+    sid: {name: session_id, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{32}$"}}
+    jid: {name: job_id, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{32}$"}}
+    aid: {name: adaptation_id, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{32}$"}}
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: {$ref: "./schemas/error.schema.json"}
+  schemas:
+    Timing:
+      type: object
+      description: Optional manual timing. Used when automatic music sync is off or fails.
+      properties:
+        bpm: {type: number, minimum: 40, maximum: 240}
+        first_beat_sec: {type: number, minimum: 0, maximum: 120, description: First beat on the REFERENCE video timeline}
+        rehearsal_offset_sec: {type: number, minimum: -60, maximum: 60, description: How much later the music starts in the rehearsal video}
+    JobStatus:
+      type: object
+      required: [job_id, kind, status, result_available]
+      properties:
+        job_id: {type: string}
+        kind: {enum: [analyze, practice]}
+        status: {enum: [queued, running, completed, failed]}
+        created_at: {type: string}
+        result_available: {type: boolean}
+        is_sample_data: {type: boolean}
+        error: {type: [object, "null"], properties: {code: {type: string}, message: {type: string}}}
+
+security: []
+paths:
+  /v1/health:
+    get:
+      summary: Is the backend up? Which mode and languages?
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example: {status: ok, api_version: v1, mode: aws, analysis_impl: real, coach_provider: bedrock, languages: [en, hi], samples_enabled: true}
+  /v1/sessions:
+    post:
+      summary: Create an anonymous private session
+      responses:
+        "201":
+          description: Created. Keep the token secret (memory only).
+          content:
+            application/json:
+              example: {session_id: 61525d7f86ecccf89a54ffe1f506e42d, session_token: "lEyG...SvM", expires_at: "2026-12-20T07:08:32+00:00"}
+  /v1/sessions/{session_id}/uploads:
+    post:
+      summary: Get a presigned POST to upload one file directly to private storage
+      security: [{SessionToken: []}]
+      parameters: [{$ref: "#/components/parameters/sid"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, content_type, size_bytes]
+              properties:
+                kind: {enum: [reference_video, rehearsal_video, reference_pose, rehearsal_pose]}
+                content_type: {enum: [video/mp4, video/webm, video/quicktime, application/json]}
+                size_bytes: {type: integer, minimum: 1, description: "Videos <= 50 MB, pose JSON <= 8 MB (configurable)"}
+      responses:
+        "201":
+          description: Send a multipart/form-data POST to upload.url with every field in upload.fields, then the file as the LAST field named "file".
+          content:
+            application/json:
+              example: {object_key: "sessions/<sid>/uploads/rehearsal_video/<uuid>.mp4", upload: {method: POST, url: "https://<bucket>.s3.amazonaws.com/", fields: {key: "...", Content-Type: video/mp4, policy: "...", x-amz-signature: "..."}}, expires_in_sec: 300, max_bytes: 52428800}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+  /v1/sessions/{session_id}/jobs:
+    post:
+      summary: Start an analysis job (asynchronous)
+      security: [{SessionToken: []}]
+      parameters: [{$ref: "#/components/parameters/sid"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [reference_pose_key, rehearsal_pose_key]
+                  properties:
+                    reference_pose_key: {type: string}
+                    rehearsal_pose_key: {type: string}
+                    reference_video_key: {type: string, description: Optional; with rehearsal_video_key enables automatic music sync}
+                    rehearsal_video_key: {type: string}
+                    timing: {$ref: "#/components/schemas/Timing"}
+                - type: object
+                  required: [sample]
+                  properties:
+                    sample: {enum: [rehearsal_correct, rehearsal_late, rehearsal_wrong_arm, rehearsal_mirrored, rehearsal_low_visibility]}
+      responses:
+        "202":
+          description: Queued
+          content: {application/json: {example: {job_id: 45e0aa03bb7940b5a31804892b8b8c08, status: queued, kind: analyze}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v1/sessions/{session_id}/jobs/{job_id}:
+    get:
+      summary: Job status (poll every ~2 s)
+      security: [{SessionToken: []}]
+      parameters: [{$ref: "#/components/parameters/sid"}, {$ref: "#/components/parameters/jid"}]
+      responses:
+        "200": {description: Status, content: {application/json: {schema: {$ref: "#/components/schemas/JobStatus"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/sessions/{session_id}/jobs/{job_id}/result:
+    get:
+      summary: Analysis result (only when completed)
+      security: [{SessionToken: []}]
+      parameters: [{$ref: "#/components/parameters/sid"}, {$ref: "#/components/parameters/jid"}]
+      responses:
+        "200": {description: Result, content: {application/json: {schema: {$ref: "./schemas/analysis.schema.json"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+  /v1/sessions/{session_id}/coach:
+    post:
+      summary: Coaching notes in a language (Bedrock if enabled, templates otherwise; cached)
+      security: [{SessionToken: []}]
+      parameters: [{$ref: "#/components/parameters/sid"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [job_id], properties: {job_id: {type: string}, language: {enum: [en, hi, ta], default: en, description: "ta only when TAALMEL_ENABLE_TAMIL=true"}}}
+      responses:
+        "200": {description: Coaching, content: {application/json: {schema: {$ref: "./schemas/coaching.schema.json"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v1/sessions/{session_id}/adapt:
+    post:
+      summary: Propose a simpler move for a section (counts are 1-based, inclusive)
+      security: [{SessionToken: []}]
+      parameters: [{$ref: "#/components/parameters/sid"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [job_id, start_count, end_count]
+              properties:
+                job_id: {type: string}
+                start_count: {type: integer, minimum: 1}
+                end_count: {type: integer, minimum: 1}
+                language: {enum: [en, hi, ta], default: en}
+                max_difficulty: {enum: [1, 2, 3]}
+      responses:
+        "201": {description: Proposal (selected is null when nothing fits), content: {application/json: {schema: {$ref: "./schemas/adaptation.schema.json"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v1/sessions/{session_id}/adapt/{adaptation_id}/decision:
+    post:
+      summary: Accept the alternative or keep the original
+      security: [{SessionToken: []}]
+      parameters: [{$ref: "#/components/parameters/sid"}, {$ref: "#/components/parameters/aid"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [decision], properties: {decision: {enum: [accept, keep_original]}}}}}
+      responses:
+        "200": {description: Saved, content: {application/json: {example: {adaptation_id: "...", status: accepted}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v1/sessions/{session_id}/practice:
+    post:
+      summary: Compare a new rehearsal with the reference that has the accepted move spliced in
+      security: [{SessionToken: []}]
+      parameters: [{$ref: "#/components/parameters/sid"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [adaptation_id]
+              properties:
+                adaptation_id: {type: string}
+                rehearsal_pose_key: {type: string, description: Required unless the original job used sample data}
+                rehearsal_video_key: {type: string}
+                timing: {$ref: "#/components/schemas/Timing"}
+      responses:
+        "202": {description: Practice job queued (poll like any job), content: {application/json: {example: {job_id: "...", status: queued, kind: practice}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}

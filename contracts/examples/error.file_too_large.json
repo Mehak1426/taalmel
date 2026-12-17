@@ -1,0 +1,12 @@
+{
+ "_schema": "error.schema.json",
+ "body": {
+  "error": {
+   "code": "file_too_large",
+   "message": "The file is larger than the 50 MB limit.",
+   "details": {
+    "max_bytes": 52428800
+   }
+  }
+ }
+}

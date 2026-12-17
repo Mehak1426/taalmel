@@ -1,0 +1,2 @@
+# Backend runtime (Lambda image also installs ../analysis/requirements.txt).
+boto3==1.40.40

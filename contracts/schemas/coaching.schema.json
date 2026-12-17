@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taalmel.local/schemas/coaching.schema.json",
+  "title": "TaalMel coaching notes (taalmel.coaching.v1)",
+  "description": "Plain-language feedback built from an analysis result. source says honestly who wrote the words: Amazon Bedrock or the fixed templates.",
+  "type": "object",
+  "required": ["schema_version", "language", "source", "summary", "notes"],
+  "properties": {
+    "schema_version": {"const": "taalmel.coaching.v1"},
+    "job_id": {"type": ["string", "null"]},
+    "language": {"enum": ["en", "hi", "ta"]},
+    "source": {"enum": ["bedrock", "template"]},
+    "model_id": {"type": ["string", "null"]},
+    "fallback_reason": {"type": ["string", "null"]},
+    "cached": {"type": "boolean"},
+    "generated_at": {"type": "string"},
+    "summary": {"type": "string"},
+    "notes": {"type": "array", "items": {"type": "object", "required": ["count", "text"], "properties": {"count": {"type": "integer", "minimum": 1}, "text": {"type": "string", "maxLength": 400}}}}
+  }
+}

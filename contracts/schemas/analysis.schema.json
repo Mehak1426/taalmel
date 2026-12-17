@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taalmel.local/schemas/analysis.schema.json",
+  "title": "TaalMel analysis result (taalmel.analysis.v1)",
+  "description": "All *_sec fields are seconds; *_ms fields are milliseconds; *_deg fields are degrees. Times are on the REFERENCE timeline unless named rehearsal_*. Scores are 0..100 or null when not measured.",
+  "type": "object",
+  "required": ["schema_version", "kind", "source", "timing_basis", "mirror", "summary", "counts", "warnings"],
+  "$defs": {
+    "score": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+    "issue": {
+      "oneOf": [
+        {"type": "object", "required": ["type", "joint", "learner_joint", "joint_group", "diff_deg", "direction"],
+         "properties": {
+           "type": {"const": "posture"},
+           "joint": {"type": "string"},
+           "learner_joint": {"type": "string", "description": "The learner's own joint (differs from joint when the learner mirrored the reference)."},
+           "joint_group": {"enum": ["shoulder", "elbow", "hip", "knee", "ankle"]},
+           "ref_angle_deg": {"type": ["number", "null"]},
+           "rehearsal_angle_deg": {"type": ["number", "null"]},
+           "diff_deg": {"type": "number", "minimum": 0},
+           "direction": {"enum": ["raise_arm_higher", "lower_arm", "straighten_arm", "bend_arm_more", "lift_leg_less", "lift_leg_higher", "straighten_knee", "bend_knee_more", "check_foot"]}
+         }},
+        {"type": "object", "required": ["type", "direction", "lag_ms"],
+         "properties": {"type": {"const": "timing"}, "direction": {"enum": ["early", "late"]}, "lag_ms": {"type": "number"}}}
+      ]
+    }
+  },
+  "properties": {
+    "schema_version": {"const": "taalmel.analysis.v1"},
+    "job_id": {"type": ["string", "null"]},
+    "session_id": {"type": ["string", "null"]},
+    "kind": {"enum": ["analyze", "practice"]},
+    "created_at": {"type": "string"},
+    "is_stub": {"type": "boolean"},
+    "source": {
+      "type": "object",
+      "required": ["is_sample_data"],
+      "properties": {"reference_pose_source": {"type": "string"}, "rehearsal_pose_source": {"type": "string"}, "is_sample_data": {"type": "boolean"}}
+    },
+    "timing_basis": {
+      "type": "object",
+      "required": ["method", "beat_times_sec", "timing_available"],
+      "properties": {
+        "method": {"enum": ["audio", "manual", "unavailable"]},
+        "bpm": {"type": ["number", "null"]},
+        "beat_period_sec": {"type": ["number", "null"]},
+        "first_beat_sec": {"type": ["number", "null"]},
+        "rehearsal_offset_sec": {"type": ["number", "null"]},
+        "offset_method": {"enum": ["audio", "manual", "motion_estimate", null]},
+        "timing_available": {"type": "boolean"},
+        "reason": {"type": ["string", "null"]},
+        "beat_times_sec": {"type": "array", "items": {"type": "number"}, "minItems": 2}
+      }
+    },
+    "mirror": {"type": "object", "required": ["detected"], "properties": {"detected": {"type": "boolean"}, "normal_error_deg": {"type": ["number", "null"]}, "mirrored_error_deg": {"type": ["number", "null"]}}},
+    "alignment": {"type": "object"},
+    "summary": {
+      "type": "object",
+      "required": ["posture_score", "timing_score", "overall_score", "counts_total", "counts_low_confidence"],
+      "properties": {
+        "posture_score": {"$ref": "#/$defs/score"},
+        "timing_score": {"$ref": "#/$defs/score"},
+        "overall_score": {"$ref": "#/$defs/score"},
+        "counts_total": {"type": "integer", "minimum": 0},
+        "counts_low_confidence": {"type": "integer", "minimum": 0},
+        "counts_with_issues": {"type": "integer", "minimum": 0},
+        "timing_status_counts": {"type": "object"},
+        "median_lag_ms": {"type": ["number", "null"]},
+        "joint_mean_error_deg": {"type": "object"}
+      }
+    },
+    "counts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["count", "ref_start_sec", "ref_end_sec", "rehearsal_start_sec", "rehearsal_end_sec", "confidence", "low_confidence", "posture", "timing", "issues"],
+        "properties": {
+          "count": {"type": "integer", "minimum": 1},
+          "ref_start_sec": {"type": "number"}, "ref_end_sec": {"type": "number"},
+          "rehearsal_start_sec": {"type": "number"}, "rehearsal_end_sec": {"type": "number"},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "low_confidence": {"type": "boolean"},
+          "posture": {"type": "object", "required": ["score", "mean_error_deg"], "properties": {"score": {"$ref": "#/$defs/score"}, "mean_error_deg": {"type": ["number", "null"]}}},
+          "timing": {"type": "object", "required": ["status", "lag_ms", "score"], "properties": {"status": {"enum": ["on_time", "early", "late", "unavailable"]}, "lag_ms": {"type": ["number", "null"]}, "score": {"$ref": "#/$defs/score"}, "correlation": {"type": ["number", "null"]}}},
+          "issues": {"type": "array", "items": {"$ref": "#/$defs/issue"}},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "parameters": {"type": "object"},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  }
+}

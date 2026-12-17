@@ -1,0 +1,5 @@
+-r requirements.txt
+-r ../analysis/requirements.txt
+pytest==8.4.2
+moto[s3,dynamodb]==5.1.13
+jsonschema==4.25.1

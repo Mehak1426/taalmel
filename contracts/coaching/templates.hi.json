@@ -1,0 +1,49 @@
+{
+  "_owner": "Mehak (feedback wording). Placeholders in {braces} are filled by the backend. Must be checked by a native Hindi speaker before the demo.",
+  "language": "hi",
+  "language_name": "हिन्दी",
+  "review_status": "draft-written-by-ai-needs-native-speaker-review",
+  "sides": {"left": "बायाँ", "right": "दायाँ"},
+  "sides_feminine": {"left": "बाईं", "right": "दाईं"},
+  "sides_oblique": {"left": "बाएँ", "right": "दाएँ"},
+  "count_prefix": "गिनती {count}: ",
+  "directions": {
+    "raise_arm_higher": "अपना {side} हाथ थोड़ा और ऊपर उठाएँ।",
+    "lower_arm": "अपना {side} हाथ थोड़ा नीचे रखें।",
+    "straighten_arm": "अपना {side} हाथ कोहनी से थोड़ा और सीधा करें।",
+    "bend_arm_more": "अपनी {side_f} कोहनी थोड़ा और मोड़ें।",
+    "lift_leg_less": "अपना {side} पैर इतना ऊपर न उठाएँ।",
+    "lift_leg_higher": "अपना {side} पैर थोड़ा और ऊपर या बाहर ले जाएँ।",
+    "straighten_knee": "अपना {side} घुटना थोड़ा और सीधा करें।",
+    "bend_knee_more": "अपना {side} घुटना थोड़ा और मोड़ें।",
+    "check_foot": "अपने {side_o} पैर की स्थिति एक बार देख लें।"
+  },
+  "timing": {
+    "late": "आप लगभग {ms} मिलीसेकंड देर से हैं; ताल पर थोड़ा पहले चलें।",
+    "early": "आप लगभग {ms} मिलीसेकंड जल्दी हैं; ताल का इंतज़ार करें।"
+  },
+  "low_confidence": "यहाँ आपका शरीर साफ़ नहीं दिखा, इसलिए इस गिनती का स्कोर नहीं दिया गया।",
+  "mirror_note": "आपने डांस शीशे की तरह उल्टी तरफ़ से किया है। यह ठीक है, हमने उसी हिसाब से तुलना की है।",
+  "timing_unavailable_note": "टाइमिंग नहीं मापी गई: {reason}",
+  "summary": {
+    "great": "बहुत बढ़िया! पोस्चर {posture}/100{timing_part}। नीचे दी गई गिनतियों का अभ्यास करते रहें।",
+    "good": "अच्छी प्रगति। पोस्चर {posture}/100{timing_part}। गिनती {focus_counts} पर ध्यान दें।",
+    "work": "चलिए साथ में सुधारते हैं। पोस्चर {posture}/100{timing_part}। गिनती {focus_counts} से शुरू करें।",
+    "no_score": "शरीर साफ़ न दिखने के कारण इस रिहर्सल का स्कोर नहीं दिया जा सका। अच्छी रोशनी में पूरा शरीर दिखाते हुए वीडियो बनाएँ।"
+  },
+  "timing_part": ", टाइमिंग {timing}/100",
+  "no_issues": "कोई साफ़ अंतर नहीं मिला। बहुत अच्छे!",
+  "adaptation": {
+    "intro": "गिनती {start}-{end} के लिए \"{move_name}\" आज़माएँ। यह उन्हीं {counts} गिनतियों में फ़िट होता है।",
+    "why": "हमने इसे चुना क्योंकि यह {reasons}।",
+    "reasons": {
+      "no_turn": "बिना घूमे होता है",
+      "easier": "आसान है (स्तर {difficulty})",
+      "same_focus": "शरीर के उन्हीं हिस्सों का उपयोग करता है",
+      "smooth": "आस-पास के स्टेप्स से आसानी से जुड़ता है"
+    },
+    "and": "और",
+    "no_match": "इस हिस्से के लिए कोई आसान स्टेप नहीं मिला। {reason}",
+    "optional": "यह बदलाव वैकल्पिक है। आप मूल स्टेप्स भी रख सकते हैं।"
+  }
+}

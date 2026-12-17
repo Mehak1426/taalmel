@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taalmel.local/schemas/adaptation.schema.json",
+  "title": "TaalMel adaptation proposal (taalmel.adaptation.v1)",
+  "description": "A simpler move proposed for a flagged section. Preview landmarks are [x, y, visibility] in torso-normalised coordinates (hip centre 0,0; torso length 1; y down). Preview t is seconds from the start of the section.",
+  "type": "object",
+  "required": ["schema_version", "adaptation_id", "status", "segment", "candidates", "selected", "preview", "no_match_reason"],
+  "$defs": {
+    "frame": {"type": "object", "required": ["t", "landmarks"], "properties": {"t": {"type": "number"}, "landmarks": {"type": "array", "minItems": 33, "maxItems": 33, "items": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}]}}}}
+  },
+  "properties": {
+    "schema_version": {"const": "taalmel.adaptation.v1"},
+    "adaptation_id": {"type": "string"},
+    "session_id": {"type": ["string", "null"]},
+    "job_id": {"type": ["string", "null"]},
+    "created_at": {"type": "string"},
+    "status": {"enum": ["proposed", "accepted", "kept_original"]},
+    "is_sample_data": {"type": "boolean"},
+    "segment": {
+      "type": "object",
+      "required": ["start_count", "end_count", "counts", "start_sec", "end_sec", "beat_times_sec", "features"],
+      "properties": {
+        "start_count": {"type": "integer", "minimum": 1}, "end_count": {"type": "integer", "minimum": 1},
+        "counts": {"type": "integer", "minimum": 1},
+        "start_sec": {"type": "number"}, "end_sec": {"type": "number"},
+        "beat_times_sec": {"type": "array", "items": {"type": "number"}},
+        "features": {"type": "object", "required": ["difficulty_estimate", "has_turn", "focus"], "properties": {"difficulty_estimate": {"enum": [1, 2, 3]}, "has_turn": {"type": "boolean"}, "focus": {"enum": ["upper", "full", "lower"]}, "reasons": {"type": "array", "items": {"type": "string"}}}}
+      }
+    },
+    "candidates": {"type": "array", "items": {"type": "object", "required": ["move_id", "score", "reasons"]}},
+    "rejected": {"type": "array"},
+    "selected": {"oneOf": [{"type": "null"}, {"type": "object", "required": ["move_id", "name", "difficulty", "coaching", "provenance", "continuity", "fitted_duration_sec"]}]},
+    "preview": {"oneOf": [{"type": "null"}, {"type": "object", "required": ["fps", "beat_times_sec", "original_frames", "alternative_frames"], "properties": {"fps": {"type": "number"}, "beat_times_sec": {"type": "array", "items": {"type": "number"}}, "original_frames": {"type": "array", "items": {"$ref": "#/$defs/frame"}}, "alternative_frames": {"type": "array", "items": {"$ref": "#/$defs/frame"}}}}]},
+    "no_match_reason": {"type": ["string", "null"]},
+    "explanation": {"type": "object"}
+  }
+}

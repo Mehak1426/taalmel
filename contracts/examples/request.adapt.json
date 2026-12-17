@@ -1,0 +1,9 @@
+{
+ "_note": "POST /v1/sessions/{session_id}/adapt",
+ "body": {
+  "job_id": "<32 hex>",
+  "start_count": 17,
+  "end_count": 20,
+  "language": "hi"
+ }
+}
